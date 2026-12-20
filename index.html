@@ -1,107 +1,189 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>سيارتي | سوق السيارات</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f4f6f8;
-      color: #172033;
-    }
-    header {
-      background: #101b30;
-      color: white;
-      padding: 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .logo { font-size: 25px; font-weight: bold; }
-    header button, .search button {
-      background: #e9a52b;
-      border: 0;
-      padding: 12px 20px;
-      border-radius: 8px;
-      font-weight: bold;
-    }
-    .hero {
-      background: #182b49;
-      color: white;
-      text-align: center;
-      padding: 55px 15px;
-    }
-    .hero h1 { font-size: 32px; }
-    .search {
-      background: white;
-      max-width: 850px;
-      margin: 25px auto;
-      padding: 15px;
-      border-radius: 12px;
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .search input {
-      flex: 1;
-      min-width: 150px;
-      padding: 13px;
-      border: 1px solid #ddd;
-      border-radius: 8px;
-    }
-    main { padding: 25px 15px; max-width: 1100px; margin: auto; }
-    .section-title { font-size: 24px; margin-bottom: 20px; }
-    .empty {
-      background: white;
-      padding: 35px 15px;
-      text-align: center;
-      border-radius: 12px;
-      color: #667085;
-    }
-    footer {
-      background: #101b30;
-      color: white;
-      text-align: center;
-      padding: 25px;
-      margin-top: 50px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سيارتي | سوق السيارات</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f3f5f8;color:#172033}
+header{background:#101b30;color:white;padding:18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-size:23px;font-weight:bold}
+button{border:0;padding:12px 18px;border-radius:8px;background:#e9a52b;font-weight:bold;cursor:pointer}
+.hero{background:#182b49;color:white;text-align:center;padding:40px 15px}
+.hero h1{font-size:30px}
+main{max-width:1000px;margin:25px auto;padding:15px}
+.panel,.car{background:white;padding:20px;border-radius:12px;margin-bottom:18px}
+input{width:100%;padding:13px;margin:7px 0;border:1px solid #ddd;border-radius:8px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+#message{margin:12px 0;color:#b45309}
+#cars{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}
+.car h3{margin-top:0}
+.car p{color:#667085}
+.price{font-size:20px;font-weight:bold;color:#b7791f}
+.hidden{display:none}
+footer{text-align:center;background:#101b30;color:white;padding:25px;margin-top:40px}
+</style>
 </head>
 <body>
 
 <header>
   <div class="logo">🚘 سيارتي | Saiarati</div>
-  <button onclick="alert('قريباً: تسجيل الدخول')">تسجيل الدخول</button>
+  <div id="account">
+    <button onclick="showAuth()">تسجيل الدخول</button>
+  </div>
 </header>
 
 <section class="hero">
   <h1>اعثر على سيارتك القادمة</h1>
   <p>منصة تجمع البائعين والمشترين في مكان واحد</p>
-
-  <div class="search">
-    <input type="text" placeholder="ماركة السيارة">
-    <input type="text" placeholder="الموديل">
-    <input type="number" placeholder="السعر">
-    <button>ابحث الآن</button>
-  </div>
 </section>
 
 <main>
-  <h2 class="section-title">أحدث السيارات المعروضة</h2>
-  <div class="empty">
-    <h3>مرحباً بك في سيارتي</h3>
-    <p>ستظهر إعلانات السيارات هنا بعد ربط قاعدة البيانات.</p>
-  </div>
+  <section id="auth" class="panel hidden">
+    <h2 id="authTitle">تسجيل الدخول</h2>
+    <input id="email" type="email" placeholder="البريد الإلكتروني">
+    <input id="password" type="password" placeholder="كلمة المرور">
+    <div class="actions">
+      <button onclick="signIn()">دخول</button>
+      <button onclick="signUp()">إنشاء حساب</button>
+      <button onclick="hideAuth()">إغلاق</button>
+    </div>
+    <p id="message"></p>
+  </section>
+
+  <h2>أحدث السيارات المعروضة</h2>
+  <div id="cars">جاري تحميل السيارات...</div>
 </main>
 
-<footer>
-  © 2026 Saiarati - جميع الحقوق محفوظة
-</footer>
+<footer>© 2026 Saiarati - جميع الحقوق محفوظة</footer>
 
+<script>
+const SUPABASE_URL = "https://izgmebcjwhozasiqaeif.supabase.co";
+const SUPABASE_KEY = "sb_publishable_hlAt-T1_P7IX3E90auF_ww_FDS3l0BB";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+function showAuth(){
+  document.getElementById("auth").classList.remove("hidden");
+}
+function hideAuth(){
+  document.getElementById("auth").classList.add("hidden");
+}
+function message(text){
+  document.getElementById("message").textContent = text;
+}
+
+async function signUp(){
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if(!email || password.length < 6){
+    message("أدخل البريد وكلمة مرور من 6 أحرف على الأقل.");
+    return;
+  }
+
+  const {error} = await db.auth.signUp({email,password});
+
+  if(error) message(error.message);
+  else message("تم إنشاء الطلب. افحص بريدك الإلكتروني لتأكيد الحساب إذا طُلب ذلك.");
+}
+
+async function signIn(){
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  const {error} = await db.auth.signInWithPassword({email,password});
+
+  if(error) message(error.message);
+  else{
+    message("تم تسجيل الدخول بنجاح");
+    hideAuth();
+    updateAccount();
+  }
+}
+
+async function signOut(){
+  const {error} = await db.auth.signOut();
+  if(error) alert(error.message);
+  updateAccount();
+}
+
+async function updateAccount(){
+  const {data:{user}} = await db.auth.getUser();
+  const account = document.getElementById("account");
+  account.replaceChildren();
+
+  if(user){
+    const label = document.createElement("span");
+    label.textContent = user.email + " ";
+    account.appendChild(label);
+
+    const btn = document.createElement("button");
+    btn.textContent = "تسجيل الخروج";
+    btn.onclick = signOut;
+    account.appendChild(btn);
+  }else{
+    const btn = document.createElement("button");
+    btn.textContent = "تسجيل الدخول";
+    btn.onclick = showAuth;
+    account.appendChild(btn);
+  }
+}
+
+async function loadCars(){
+  const container = document.getElementById("cars");
+  const {data,error} = await db
+    .from("cars")
+    .select("brand,model,year,price,currency,mileage,description,city,country,image_urls")
+    .eq("status","active")
+    .order("created_at",{ascending:false});
+
+  container.replaceChildren();
+
+  if(error){
+    container.textContent = "تعذر تحميل السيارات: " + error.message;
+    return;
+  }
+
+  if(!data || data.length === 0){
+    container.textContent = "لا توجد سيارات معروضة حالياً. قريباً ستظهر إعلانات البائعين هنا.";
+    return;
+  }
+
+  data.forEach(car=>{
+    const card = document.createElement("article");
+    card.className = "car";
+
+    const title = document.createElement("h3");
+    title.textContent = [car.brand,car.model,car.year].filter(Boolean).join(" ");
+
+    const price = document.createElement("div");
+    price.className = "price";
+    price.textContent = car.price + " " + (car.currency || "");
+
+    const details = document.createElement("p");
+    details.textContent = [car.city,car.country,car.mileage ? car.mileage + " كم" : ""].filter(Boolean).join(" • ");
+
+    const description = document.createElement("p");
+    description.textContent = car.description || "";
+
+    card.append(title,price,details,description);
+    container.appendChild(card);
+  });
+}
+
+db.auth.onAuthStateChange(()=>{
+  updateAccount();
+});
+
+updateAccount();
+loadCars();
+</script>
 </body>
 </html>
